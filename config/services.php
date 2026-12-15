@@ -34,6 +34,10 @@ return [
     // CPSU ONE in-app tab: sites allowed to frame this system (docs/CPSU-ONE-SSO-PREREQUISITE.md, Part A).
     'cpsu_one' => [
         'frame_ancestors' => env('CPSU_ONE_FRAME_ANCESTORS'),
+        // Part B, one-click sign-in. An empty CPSU_ONE_URL= means the standard CPSU ONE address.
+        'url' => env('CPSU_ONE_URL') ?: 'https://one.cpsu.edu.ph',
+        'code' => env('CPSU_ONE_SYSTEM_CODE'),
+        'public_key' => env('CPSU_ONE_PUBLIC_KEY'), // optional override; normally left empty
     ],
 
     // One OAuth client (Google Cloud > Credentials > Web application) serves both

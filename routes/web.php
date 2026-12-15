@@ -119,3 +119,6 @@ Route::middleware('auth')->group(function () {
         Route::delete('/documents/{document}', [DocumentController::class, 'destroy'])->name('documents.destroy');
     });
 });
+
+// CPSU ONE one-click sign-in (docs/CPSU-ONE-SSO-PREREQUISITE.md, Part B).
+require __DIR__.'/cpsu-one.php';
