@@ -11,11 +11,22 @@ define('LARAVEL_START', microtime(true));
 | its address is /cpsu-oas, not /cpsu-oas/public, so routes and links don't include "public".
 */
 $script = $_SERVER['SCRIPT_NAME'] ?? '';
-if (str_ends_with($script, '/public/index.php')
-    && ! str_contains(strtok($_SERVER['REQUEST_URI'] ?? '', '?'), substr($script, 0, -strlen('index.php')))) {
-    $_SERVER['SCRIPT_NAME'] = $_SERVER['PHP_SELF'] = substr($script, 0, -strlen('/public/index.php')) . '/index.php';
+if (str_ends_with($script, '/public/index.php') && is_file(__DIR__ . '/../.htaccess')) {
+    $base = substr($script, 0, -strlen('/public/index.php'));   // e.g. /cpsu-oas
+    $uri = $_SERVER['REQUEST_URI'] ?? '/';
+
+    if (str_starts_with($uri, $base . '/public/') || strtok($uri, '?') === $base . '/public') {
+        // Old "/cpsu-oas/public/..." address: send GET visits to the clean one, so links and
+        // Google sign-in callbacks are always built without "public".
+        if (in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', ['GET', 'HEAD'], true)) {
+            header('Location: ' . $base . '/' . ltrim(substr($uri, strlen($base . '/public')), '/'), true, 302);
+            exit;
+        }
+    } else {
+        $_SERVER['SCRIPT_NAME'] = $_SERVER['PHP_SELF'] = $base . '/index.php';
+    }
 }
-unset($script);
+unset($script, $base, $uri);
 
 /*
 |--------------------------------------------------------------------------

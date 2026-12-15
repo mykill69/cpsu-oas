@@ -31,6 +31,11 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    // CPSU ONE in-app tab: sites allowed to frame this system (docs/CPSU-ONE-SSO-PREREQUISITE.md, Part A).
+    'cpsu_one' => [
+        'frame_ancestors' => env('CPSU_ONE_FRAME_ANCESTORS'),
+    ],
+
     // One OAuth client (Google Cloud > Credentials > Web application) serves both
     // staff sign-in and connecting the system Drive account.
     'google' => [
