@@ -16,9 +16,13 @@ use Laravel\Socialite\Facades\Socialite;
  */
 class GoogleController extends Controller
 {
-    public function redirect()
+    public function redirect(Request $request)
     {
         abort_unless(filled(config('services.google.client_id')), 404);
+
+        // Opened as a popup from a login page shown inside a frame (CPSU ONE's in-app tab):
+        // Google refuses to run inside frames, so sign-in happens in this popup instead.
+        $request->session()->put('google_popup', $request->boolean('popup'));
 
         return $this->driver()
             ->with(array_filter(['hd' => config('oas.allowed_domain'), 'prompt' => 'select_account']))
@@ -57,7 +61,18 @@ class GoogleController extends Controller
         Auth::login($user);
         $request->session()->regenerate();
 
+        if ($request->session()->pull('google_popup')) {
+            // Tell the framed login page (it is waiting) and close the popup.
+            return response()->view('auth.google-popup', ['to' => $request->session()->pull('url.intended', route('dashboard'))]);
+        }
+
         return redirect()->intended(route('dashboard'));
+    }
+
+    /** For the framed login page: has the popup finished signing this browser in yet? */
+    public function check(Request $request)
+    {
+        return response()->json(['signed_in' => $request->user() !== null])->header('Cache-Control', 'no-store');
     }
 
     private function driver()
@@ -67,6 +82,8 @@ class GoogleController extends Controller
 
     private function deny(string $message)
     {
+        session()->forget('google_popup'); // the popup then simply shows the login page with this message
+
         return redirect()->route('login')->withErrors(['email' => $message]);
     }
 }

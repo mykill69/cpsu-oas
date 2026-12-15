@@ -51,6 +51,7 @@
                     <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
                     Sign in with Google
                 </a>
+                <div class="notice" id="framedNote" role="status" hidden style="margin-top:12px"></div>
             @else
                 <div class="notice warn">Google sign-in isn't set up yet (GOOGLE_CLIENT_ID is empty). Password sign-in is on until it is.</div>
             @endif
@@ -77,6 +78,40 @@
 </div>
 <script>
     document.querySelector('.auth-form').addEventListener('submit', function () { var b = this.querySelector('[type=submit]'); if (b) b.classList.add('is-busy'); });
+
+    // Inside a frame (CPSU ONE's in-app tab) Google refuses to show its sign-in page, so
+    // sign in through a popup and move on once this browser is signed in. Outside a frame
+    // nothing changes: the button is a normal link.
+    (function () {
+        var btn = document.querySelector('.gbtn'), note = document.getElementById('framedNote');
+        var framed; try { framed = window.self !== window.top; } catch (e) { framed = true; }
+        if (!btn || !framed) return;
+
+        var home = @json(route('dashboard')), check = @json(route('auth.check')), waiting = false;
+        function done() { window.location.href = home; }
+        function say(text) { note.textContent = text; note.hidden = false; }
+
+        try { new BroadcastChannel('oas-auth').onmessage = done; } catch (e) {}
+
+        btn.addEventListener('click', function (e) {
+            e.preventDefault();
+            var popup = window.open(btn.href + (btn.href.indexOf('?') < 0 ? '?' : '&') + 'popup=1', 'oasGoogleSignIn', 'width=520,height=680');
+            if (!popup) {
+                say('Your browser blocked the Google sign-in window. Allow pop-ups for this site, or use "Open in new tab" above and sign in there.');
+                return;
+            }
+            say('Finish signing in with Google in the window that opened. This page continues by itself.');
+            if (waiting) return;
+            waiting = true;
+            var tries = 0, timer = setInterval(function () {
+                if (++tries > 150) { clearInterval(timer); waiting = false; return; } // stop after ~5 minutes
+                fetch(check, { credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/json' } })
+                    .then(function (r) { return r.json(); })
+                    .then(function (j) { if (j.signed_in) { clearInterval(timer); done(); } })
+                    .catch(function () {});
+            }, 2000);
+        });
+    })();
 </script>
 </body>
 </html>

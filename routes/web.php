@@ -31,6 +31,9 @@ Route::middleware('guest')->group(function () {
     Route::get('/auth/google/callback', [GoogleController::class, 'callback'])->name('auth.google.callback');
 });
 
+// Polled by the login page when it runs inside CPSU ONE's frame and Google sign-in happens in a popup.
+Route::get('/auth/check', [GoogleController::class, 'check'])->middleware('throttle:60,1')->name('auth.check');
+
 // GET too, so a bookmarked or typed /logout signs out instead of erroring.
 Route::match(['get', 'post'], '/logout', [LoginController::class, 'logout'])->name('logout');
 
